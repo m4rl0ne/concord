@@ -15,6 +15,7 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/keepalive"
 )
 
 func newConcord(config Config) *Concord {
@@ -53,6 +54,18 @@ func newConcord(config Config) *Concord {
 		grpcOpts = append(grpcOpts, grpc.Creds(credentials.NewTLS(&config.TLS.ServerTLS)))
 		cc.clientTLS = config.TLS.ClientTLS.Clone()
 	}
+
+	kaep := keepalive.EnforcementPolicy{
+		MinTime:             5 * time.Second,
+		PermitWithoutStream: true,
+	}
+
+	kasp := keepalive.ServerParameters{
+		Time:    5 * time.Second,
+		Timeout: 3 * time.Second,
+	}
+
+	grpcOpts = append(grpcOpts, grpc.KeepaliveEnforcementPolicy(kaep), grpc.KeepaliveParams(kasp))
 
 	cc.srv = grpc.NewServer(grpcOpts...)
 	cc.rpc = &rpcHandler{concord: cc}

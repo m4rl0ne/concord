@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/keepalive"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
@@ -133,8 +134,15 @@ func newClientGrpc(addr string, tls *tls.Config) (rpcClient, error) {
 		creds = credentials.NewTLS(tls)
 	}
 
+	kacp := keepalive.ClientParameters{
+		Time:                5 * time.Second,
+		Timeout:             3 * time.Second,
+		PermitWithoutStream: true,
+	}
+
 	conn, err := grpc.NewClient(addr,
 		grpc.WithTransportCredentials(creds),
+		grpc.WithKeepaliveParams(kacp),
 	)
 	if err != nil {
 		return &rpcClientGrpc{}, err
